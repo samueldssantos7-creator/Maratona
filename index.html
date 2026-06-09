@@ -1,0 +1,1544 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Elite Marathon Prep | 42.195K</title>
+    <meta name="description" content="Aplicativo de acompanhamento de alta performance para preparação de maratona. Biomecânica, nutrição, prevenção de lesões e evolução progressiva.">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    
+    <!-- Canvas Confetti for Celebration -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        :root {
+            /* Colors */
+            --bg-dark: #090d16;
+            --bg-card-dark: rgba(17, 24, 39, 0.7);
+            --text-dark: #f8fafc;
+            --text-muted-dark: #94a3b8;
+            
+            --bg-light: #f3f4f6;
+            --bg-card-light: rgba(255, 255, 255, 0.85);
+            --text-light: #111827;
+            --text-muted-light: #6b7280;
+            
+            /* Accent gradients */
+            --primary: #f97316; /* Neon Orange */
+            --primary-glow: rgba(249, 115, 22, 0.2);
+            --secondary: #06b6d4; /* Athletic Cyan */
+            --accent-success: #10b981;
+            --accent-purple: #8b5cf6;
+            
+            /* Card Styling constants */
+            --border-radius: 20px;
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Dark Theme Default */
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-dark);
+            transition: var(--transition);
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        body.light-theme {
+            background-color: var(--bg-light);
+            color: var(--text-light);
+        }
+
+        h1, h2, h3, h4, .font-outfit {
+            font-family: 'Outfit', sans-serif;
+            font-weight: 700;
+        }
+
+        /* Background Glows */
+        .bg-glow {
+            position: absolute;
+            width: 600px;
+            height: 600px;
+            border-radius: 50%;
+            background: radial-gradient(circle, var(--primary-glow) 0%, rgba(0,0,0,0) 70%);
+            z-index: -1;
+            filter: blur(60px);
+            pointer-events: none;
+        }
+        .glow-1 { top: -10%; right: -10%; }
+        .glow-2 { bottom: 10%; left: -10%; }
+
+        /* Container Layout */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 24px;
+            box-sizing: border-box;
+        }
+
+        /* Header CSS */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            margin-bottom: 30px;
+        }
+        body.light-theme header {
+            border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+            color: inherit;
+        }
+        .logo i {
+            font-size: 32px;
+            color: var(--primary);
+            filter: drop-shadow(0 0 8px var(--primary-glow));
+        }
+        .logo-title {
+            font-size: 24px;
+            font-weight: 900;
+            letter-spacing: -0.5px;
+            text-transform: uppercase;
+        }
+        .logo-title span {
+            color: var(--primary);
+        }
+        .logo-subtitle {
+            font-size: 11px;
+            color: var(--text-muted-dark);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-top: -3px;
+            body.light-theme & { color: var(--text-muted-light); }
+        }
+
+        .theme-toggle-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: inherit;
+            padding: 12px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            transition: var(--transition);
+        }
+        body.light-theme .theme-toggle-btn {
+            background: rgba(0, 0, 0, 0.03);
+            border: 1px solid rgba(0, 0, 0, 0.08);
+        }
+        .theme-toggle-btn:hover {
+            transform: scale(1.08) rotate(15deg);
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+            box-shadow: 0 0 15px rgba(249, 115, 22, 0.4);
+        }
+
+        /* Dashboard & Summary Widget */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1.8fr 1.2fr;
+            gap: 24px;
+            margin-bottom: 30px;
+        }
+
+        @media (max-width: 900px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .glass-card {
+            background: var(--bg-card-dark);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: var(--border-radius);
+            padding: 24px;
+            box-shadow: 0 10px 40px 0 rgba(0, 0, 0, 0.4);
+            transition: var(--transition);
+        }
+        body.light-theme .glass-card {
+            background: var(--bg-card-light);
+            border: 1px solid rgba(0, 0, 0, 0.05);
+            box-shadow: 0 10px 40px 0 rgba(0, 0, 0, 0.04);
+        }
+
+        .glass-card:hover {
+            border-color: rgba(249, 115, 22, 0.2);
+        }
+
+        /* Countdown Visual */
+        .countdown-widget {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            background: linear-gradient(135deg, rgba(249, 115, 22, 0.15) 0%, rgba(139, 92, 246, 0.08) 100%);
+            border: 1px solid rgba(249, 115, 22, 0.25);
+            position: relative;
+            overflow: hidden;
+        }
+        .countdown-widget::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; height: 4px;
+            background: linear-gradient(90deg, var(--primary), var(--accent-purple));
+        }
+
+        .countdown-value {
+            font-size: 58px;
+            font-weight: 900;
+            color: var(--primary);
+            line-height: 1;
+            margin: 15px 0;
+            display: flex;
+            align-items: baseline;
+            gap: 5px;
+            text-shadow: 0 0 25px rgba(249, 115, 22, 0.35);
+            font-family: 'Outfit', sans-serif;
+        }
+        .countdown-unit {
+            font-size: 22px;
+            font-weight: 600;
+            color: inherit;
+        }
+
+        .progress-circle-wrapper {
+            position: relative;
+            width: 130px;
+            height: 130px;
+            margin: 0 auto;
+        }
+        .progress-svg {
+            transform: rotate(-90deg);
+        }
+        .progress-bg {
+            fill: none;
+            stroke: rgba(255, 255, 255, 0.04);
+            stroke-width: 10;
+        }
+        body.light-theme .progress-bg {
+            stroke: rgba(0, 0, 0, 0.05);
+        }
+        .progress-fill {
+            fill: none;
+            stroke: url(#gradient-progress);
+            stroke-width: 10;
+            stroke-dasharray: 314.16;
+            stroke-dashoffset: 314.16;
+            stroke-linecap: round;
+            transition: stroke-dashoffset 0.8s ease-in-out;
+        }
+
+        .progress-text {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 26px;
+            font-weight: 800;
+            text-align: center;
+            font-family: 'Outfit', sans-serif;
+        }
+        .progress-text span {
+            font-size: 11px;
+            display: block;
+            font-weight: 600;
+            color: var(--text-muted-dark);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        body.light-theme .progress-text span {
+            color: var(--text-muted-light);
+        }
+
+        /* Tabs styling for phases and weeks */
+        .phase-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            overflow-x: auto;
+            padding-bottom: 5px;
+        }
+        .phase-btn {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: var(--text-muted-dark);
+            padding: 10px 18px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 13px;
+            white-space: nowrap;
+            transition: var(--transition);
+            font-family: 'Outfit', sans-serif;
+        }
+        body.light-theme .phase-btn {
+            background: rgba(0, 0, 0, 0.02);
+            border: 1px solid rgba(0, 0, 0, 0.06);
+            color: var(--text-muted-light);
+        }
+        .phase-btn.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+            box-shadow: 0 4px 15px rgba(249, 115, 22, 0.25);
+        }
+
+        .week-tabs-container {
+            margin-bottom: 30px;
+            overflow-x: auto;
+            padding-bottom: 5px;
+        }
+        .week-tabs {
+            display: flex;
+            gap: 8px;
+            min-width: max-content;
+        }
+        .week-tab-btn {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            color: var(--text-muted-dark);
+            padding: 10px 16px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 13px;
+            transition: var(--transition);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+        }
+        body.light-theme .week-tab-btn {
+            background: rgba(0, 0, 0, 0.01);
+            border: 1px solid rgba(0, 0, 0, 0.04);
+            color: var(--text-muted-light);
+        }
+        .week-tab-btn span.vol {
+            font-size: 10px;
+            opacity: 0.8;
+            font-weight: 400;
+        }
+        .week-tab-btn.active {
+            background: var(--secondary);
+            color: white;
+            border-color: var(--secondary);
+            box-shadow: 0 4px 15px rgba(6, 182, 212, 0.25);
+        }
+
+        /* Weekly Header Dashboard card details */
+        .week-header-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 25px;
+            border-left: 4px solid var(--primary);
+            padding-left: 15px;
+        }
+        .week-header-info h2 {
+            margin: 0;
+            font-size: 26px;
+            letter-spacing: -0.5px;
+        }
+        .week-stats-badges {
+            display: flex;
+            gap: 12px;
+        }
+        .stat-badge {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        body.light-theme .stat-badge {
+            background: rgba(0, 0, 0, 0.02);
+            border: 1px solid rgba(0, 0, 0, 0.06);
+        }
+        .stat-badge i {
+            color: var(--primary);
+        }
+
+        /* Workouts List styling */
+        .workouts-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+        @media (max-width: 768px) {
+            .workouts-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .workout-card {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+            overflow: hidden;
+            border-left: 4px solid var(--secondary);
+            transition: var(--transition);
+        }
+        .workout-card:hover {
+            transform: translateY(-4px);
+        }
+
+        .workout-card.longo-type { border-left-color: var(--primary); }
+        .workout-card.tempo-type { border-left-color: var(--accent-purple); }
+        .workout-card.rodagem-type { border-left-color: var(--secondary); }
+        .workout-card.rest-type { border-left-color: #64748b; background: rgba(30, 41, 59, 0.3); }
+        body.light-theme .workout-card.rest-type { background: rgba(0, 0, 0, 0.01); }
+
+        .workout-card.completed {
+            opacity: 0.55;
+        }
+        .workout-card.completed::after {
+            content: '\ea5e';
+            font-family: "Phosphor-Icons" !important;
+            position: absolute;
+            top: 15px; right: 15px;
+            font-size: 32px;
+            color: var(--accent-success);
+            opacity: 0.3;
+        }
+
+        .workout-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 15px;
+        }
+        .workout-day-title {
+            margin: 0;
+            font-size: 20px;
+            font-weight: 700;
+        }
+        .workout-date-label {
+            font-size: 12px;
+            color: var(--text-muted-dark);
+            font-weight: 500;
+        }
+        body.light-theme .workout-date-label {
+            color: var(--text-muted-light);
+        }
+
+        .workout-badge {
+            font-size: 10px;
+            font-weight: 800;
+            padding: 4px 10px;
+            border-radius: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .longo-type .workout-badge { color: var(--primary); background: rgba(249, 115, 22, 0.1); }
+        .tempo-type .workout-badge { color: #c084fc; background: rgba(168, 85, 247, 0.1); }
+        .rodagem-type .workout-badge { color: var(--secondary); background: rgba(6, 182, 212, 0.1); }
+        .rest-type .workout-badge { color: #94a3b8; background: rgba(100, 116, 139, 0.1); }
+
+        .workout-metrics {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin: 15px 0;
+            background: rgba(255, 255, 255, 0.02);
+            padding: 12px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.04);
+        }
+        body.light-theme .workout-metrics {
+            background: rgba(0, 0, 0, 0.02);
+            border: 1px solid rgba(0, 0, 0, 0.04);
+        }
+        .metric-item {
+            display: flex;
+            flex-direction: column;
+        }
+        .metric-value-huge {
+            font-size: 34px;
+            font-weight: 900;
+            line-height: 1;
+            font-family: 'Outfit', sans-serif;
+            color: var(--primary);
+        }
+        .longo-type .metric-value-huge { color: var(--primary); }
+        .tempo-type .metric-value-huge { color: var(--accent-purple); }
+        .rodagem-type .metric-value-huge { color: var(--secondary); }
+        
+        .metric-value-label {
+            font-size: 10px;
+            color: var(--text-muted-dark);
+            margin-top: 4px;
+            text-transform: uppercase;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+        body.light-theme .metric-value-label {
+            color: var(--text-muted-light);
+        }
+
+        .metric-divider {
+            width: 1px;
+            height: 30px;
+            background: rgba(255, 255, 255, 0.08);
+        }
+        body.light-theme .metric-divider {
+            background: rgba(0, 0, 0, 0.08);
+        }
+
+        .workout-desc {
+            font-size: 13.5px;
+            color: var(--text-muted-dark);
+            line-height: 1.5;
+            margin-bottom: 20px;
+            flex-grow: 1;
+        }
+        body.light-theme .workout-desc {
+            color: var(--text-muted-light);
+        }
+
+        .workout-footer {
+            margin-top: auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Custom Toggle Checkbox */
+        .check-container {
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            user-select: none;
+            gap: 8px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+        .check-input {
+            position: absolute;
+            opacity: 0;
+            cursor: pointer;
+            height: 0; width: 0;
+        }
+        .checkmark {
+            height: 22px;
+            width: 22px;
+            background-color: rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(255, 255, 255, 0.15);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transition);
+        }
+        body.light-theme .checkmark {
+            background-color: rgba(0, 0, 0, 0.02);
+            border: 2px solid rgba(0, 0, 0, 0.15);
+        }
+        .check-container:hover .check-input ~ .checkmark {
+            border-color: var(--primary);
+        }
+        .check-input:checked ~ .checkmark {
+            background-color: var(--accent-success);
+            border-color: var(--accent-success);
+        }
+        .checkmark::after {
+            content: "";
+            display: none;
+            width: 5px;
+            height: 10px;
+            border: solid white;
+            border-width: 0 2.5px 2.5px 0;
+            transform: rotate(45deg) translate(-1px, -1px);
+        }
+        .check-input:checked ~ .checkmark::after {
+            display: block;
+        }
+
+        /* Interactive Sections Grid */
+        .interactive-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-bottom: 40px;
+        }
+        @media (max-width: 900px) {
+            .interactive-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Calculator Styles */
+        .calc-form {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .form-group label {
+            font-size: 13px;
+            font-weight: 600;
+        }
+        .form-group select option {
+            background-color: #0f172a;
+            color: #f8fafc;
+        }
+        body.light-theme .form-group select option {
+            background-color: #ffffff;
+            color: #111827;
+        }
+        .form-group select, .form-group input {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 12px 14px;
+            border-radius: 8px;
+            color: inherit;
+            font-family: inherit;
+            font-size: 14px;
+            outline: none;
+            transition: var(--transition);
+        }
+        body.light-theme .form-group select, body.light-theme .form-group input {
+            background: rgba(0, 0, 0, 0.03);
+            border: 1px solid rgba(0, 0, 0, 0.08);
+            color: #111827;
+        }
+        .form-group select:focus, .form-group input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.15);
+        }
+
+        .calc-result {
+            margin-top: 15px;
+            background: rgba(249, 115, 22, 0.06);
+            border: 1px solid rgba(249, 115, 22, 0.15);
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        .calc-result-title {
+            font-size: 11px;
+            text-transform: uppercase;
+            color: var(--text-muted-dark);
+            body.light-theme & { color: var(--text-muted-light); }
+            margin-bottom: 5px;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+        .calc-result-time {
+            font-size: 34px;
+            font-weight: 900;
+            color: var(--primary);
+            font-family: 'Outfit', sans-serif;
+        }
+
+        /* Split table in calculator */
+        .splits-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            font-size: 13px;
+        }
+        .splits-table th, .splits-table td {
+            padding: 8px 10px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+            body.light-theme & { border-bottom-color: rgba(0, 0, 0, 0.06); }
+        }
+        .splits-table th {
+            font-weight: 700;
+            color: var(--text-muted-dark);
+            body.light-theme & { color: var(--text-muted-light); }
+            text-transform: uppercase;
+            font-size: 10px;
+            letter-spacing: 0.5px;
+        }
+
+        /* Accordion for Educational Modules */
+        .accordion-item {
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            body.light-theme & { border-bottom-color: rgba(0, 0, 0, 0.08); }
+        }
+        .accordion-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 0;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 15px;
+            color: var(--text-dark);
+            body.light-theme & { color: var(--text-light); }
+            transition: var(--transition);
+        }
+        .accordion-header:hover {
+            color: var(--primary);
+        }
+        .accordion-header i {
+            transition: transform 0.3s;
+        }
+        .accordion-item.active .accordion-header i {
+            transform: rotate(180deg);
+            color: var(--primary);
+        }
+        .accordion-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out;
+            font-size: 13.5px;
+            line-height: 1.6;
+            color: var(--text-muted-dark);
+            body.light-theme & { color: var(--text-muted-light); }
+        }
+        .accordion-item.active .accordion-content {
+            max-height: 500px;
+            padding-bottom: 16px;
+            overflow-y: auto;
+        }
+
+        .alert-box {
+            background: rgba(139, 92, 246, 0.08);
+            border-left: 4px solid var(--accent-purple);
+            padding: 12px 16px;
+            border-radius: 0 var(--border-radius) var(--border-radius) 0;
+            margin-bottom: 15px;
+            font-size: 13px;
+        }
+
+        /* Strites and drills lists */
+        .drill-list {
+            margin: 10px 0;
+            padding-left: 20px;
+        }
+        .drill-list li {
+            margin-bottom: 6px;
+        }
+
+        /* Footer */
+        footer {
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            body.light-theme & { border-top-color: rgba(0, 0, 0, 0.06); }
+            padding: 30px 0;
+            text-align: center;
+            font-size: 13px;
+            color: var(--text-muted-dark);
+            body.light-theme & { color: var(--text-muted-light); }
+        }
+        .footer-logo {
+            font-family: 'Outfit', sans-serif;
+            font-weight: 900;
+            font-size: 18px;
+            margin-bottom: 8px;
+            color: var(--text-dark);
+            body.light-theme & { color: var(--text-light); }
+            text-transform: uppercase;
+        }
+        .footer-logo span {
+            color: var(--primary);
+        }
+    </style>
+</head>
+<body>
+    
+    <!-- Background lights -->
+    <div class="bg-glow glow-1"></div>
+    <div class="bg-glow glow-2"></div>
+
+    <div class="container">
+        
+        <!-- Header -->
+        <header>
+            <a href="#" class="logo">
+                <i class="ph ph-lightning"></i>
+                <div>
+                    <div class="logo-title">MARATONA<span>42K</span></div>
+                    <div class="logo-subtitle">Planilha de Elite</div>
+                </div>
+            </a>
+            
+            <div id="current-date-display" style="font-size: 14px; font-weight: 600; color: var(--primary); font-family: 'Outfit', sans-serif;"></div>
+            
+            <button class="theme-toggle-btn" id="theme-toggle" aria-label="Alterar Tema">
+                <i class="ph ph-sun" id="theme-icon"></i>
+            </button>
+        </header>
+
+        <!-- General Progress & Countdown Dashboard -->
+        <div class="dashboard-grid">
+            <div class="glass-card" style="display: flex; align-items: center; justify-content: space-around; flex-wrap: wrap; gap: 20px;">
+                <div style="text-align: center; flex-grow: 1;">
+                    <h3 style="margin: 0 0 10px 0; font-size: 20px; font-weight: 700;">Progresso da Preparação</h3>
+                    <p style="font-size: 13px; color: var(--text-muted-dark); margin: 0 0 20px 0;" id="prog-details-txt">Você completou 0 de 68 sessões.</p>
+                    <div class="alert-box" style="text-align: left; margin: 0 auto; max-width: 320px;">
+                        <strong>Foco de Hoje:</strong> Postura ereta, ombros soltos e cadência controlada em subidas.
+                    </div>
+                </div>
+                
+                <div class="progress-circle-wrapper">
+                    <svg class="progress-svg" width="130" height="130" viewBox="0 0 120 120">
+                        <defs>
+                            <linearGradient id="gradient-progress" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="var(--primary)" />
+                                <stop offset="100%" stop-color="var(--secondary)" />
+                            </linearGradient>
+                        </defs>
+                        <circle class="progress-bg" cx="60" cy="60" r="50"></circle>
+                        <circle class="progress-fill" cx="60" cy="60" r="50" id="overall-progress-ring"></circle>
+                    </svg>
+                    <div class="progress-text" id="overall-progress-pct">0%<span>Concluído</span></div>
+                </div>
+            </div>
+
+            <div class="glass-card countdown-widget">
+                <h3 style="margin: 0; font-size: 13px; text-transform: uppercase; letter-spacing: 2px;">Contagem Regressiva para os 42K</h3>
+                <div class="countdown-value" id="countdown-val">
+                    <span>--</span> <span class="countdown-unit">dias</span>
+                </div>
+                <p style="margin: 0; font-size: 14px; font-weight: 600;">Grande Prova Alvo &bull; 22 de Novembro</p>
+            </div>
+        </div>
+
+        <!-- Phase and Week Selectors -->
+        <div class="glass-card" style="margin-bottom: 30px; padding: 20px;">
+            <div class="phase-tabs" id="phase-tabs">
+                <button class="phase-btn active" data-phase="1">Fase 1: Base e Volume (Semanas 1-6)</button>
+                <button class="phase-btn" data-phase="2">Fase 2: Especificidade e Pico (Semanas 7-14)</button>
+                <button class="phase-btn" data-phase="3">Fase 3: Polimento / Tapering (Semanas 15-17)</button>
+            </div>
+            
+            <div class="week-tabs-container">
+                <div class="week-tabs" id="week-tabs">
+                    <!-- Dynamic tabs will be injected here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Week Detail Card Info -->
+        <div class="week-header-info">
+            <div>
+                <h2 id="week-title">Semana 1: Construção de Base</h2>
+                <p id="week-desc" style="margin: 5px 0 0 0; font-size: 14px; color: var(--text-muted-dark);"></p>
+            </div>
+            <div class="week-stats-badges">
+                <div class="stat-badge">
+                    <i class="ph ph-footprints"></i>
+                    <span id="week-badge-vol">Volume: -- km</span>
+                </div>
+                <div class="stat-badge">
+                    <i class="ph ph-shield-check"></i>
+                    <span id="week-badge-foco">Foco: Leve</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Workouts Lists Grid -->
+        <div class="workouts-grid" id="workouts-grid">
+            <!-- Dynamic Injection from JS -->
+        </div>
+
+        <!-- Two Column Interactive Grid (Calculator & Coach Corner) -->
+        <div class="interactive-grid">
+            
+            <!-- Pace Calculator -->
+            <div class="glass-card">
+                <h3 style="margin-top: 0; display: flex; align-items: center; gap: 8px; font-size: 20px; font-family: 'Outfit', sans-serif;">
+                    <i class="ph ph-calculator" style="color: var(--primary);"></i> Calculadora de Splits e Ritmo
+                </h3>
+                <p style="font-size: 13px; color: var(--text-muted-dark); margin-bottom: 20px;">
+                    Estime o tempo total de prova e as parciais exatas a cada trecho da maratona.
+                </p>
+                <div class="calc-form">
+                    <div class="form-group">
+                        <label for="calc-pace">Ritmo Pretendido (Pace em min/km)</label>
+                        <select id="calc-pace">
+                            <option value="4:30">4:30 min/km (Tempo Final: 3h 09m)</option>
+                            <option value="4:45">4:45 min/km (Tempo Final: 3h 20m)</option>
+                            <option value="5:00">5:00 min/km (Tempo Final: 3h 30m)</option>
+                            <option value="5:15">5:15 min/km (Tempo Final: 3h 41m)</option>
+                            <option value="5:30" selected>5:30 min/km (Tempo Final: 3h 52m)</option>
+                            <option value="5:45">5:45 min/km (Tempo Final: 4h 02m)</option>
+                            <option value="6:00">6:00 min/km (Tempo Final: 4h 13m)</option>
+                            <option value="6:15">6:15 min/km (Tempo Final: 4h 23m)</option>
+                        </select>
+                    </div>
+                    
+                    <div class="calc-result">
+                        <div class="calc-result-title">Tempo Final Previsto</div>
+                        <div class="calc-result-time" id="calc-time-output">3h 52m 04s</div>
+                    </div>
+
+                    <h4 style="margin: 15px 0 5px 0; font-size: 14px;">Splits de Passagem Alvo:</h4>
+                    <table class="splits-table">
+                        <thead>
+                            <tr>
+                                <th>Distância</th>
+                                <th>Tempo Acumulado</th>
+                            </tr>
+                        </thead>
+                        <tbody id="splits-table-body">
+                            <!-- Injected by JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Coach Corner / Educational Hub -->
+            <div class="glass-card">
+                <h3 style="margin-top: 0; display: flex; align-items: center; gap: 8px; font-size: 20px; font-family: 'Outfit', sans-serif;">
+                    <i class="ph ph-shield-check" style="color: var(--secondary);"></i> Portal do Especialista
+                </h3>
+                <p style="font-size: 13px; color: var(--text-muted-dark); margin-bottom: 20px;">
+                    Dicas científicas avançadas de biomecânica, nutrição e recuperação para te blindar contra lesões.
+                </p>
+                
+                <div class="accordion">
+                    
+                    <div class="accordion-item active">
+                        <div class="accordion-header">
+                            <span>1. O que Fazer Após um Treino Muito Longo?</span>
+                            <i class="ph ph-caret-down"></i>
+                        </div>
+                        <div class="accordion-content">
+                            <p><strong>Janela Metabólica Crítica (Primeiros 30 minutos):</strong> Consuma imediatamente 3:1 ou 4:1 de carboidratos rápidos para proteínas (ex: whey + dextrose, ou leite achocolatado). Isso cessa a quebra muscular (catabolismo) e acelera a ressíntese de glicogênio.</p>
+                            <p><strong>Crioterapia / Termoterapia:</strong> Banhos frios ou imersão em gelo (10 min) ajudam a reduzir o edema tecidual. Use meias de compressão e eleve as pernas por 15 minutos.</p>
+                        </div>
+                    </div>
+
+                    <div class="accordion-item">
+                        <div class="accordion-header">
+                            <span>2. O que Fazer Pós-Maratona (Recuperação)?</span>
+                            <i class="ph ph-caret-down"></i>
+                        </div>
+                        <div class="accordion-content">
+                            <p><strong>Semana de Descarga Total:</strong> Fisiologicamente, suas microfibras musculares e sistema imunológico estão deprimidos. Não corra por 3 a 5 dias. Priorize caminhadas leves, massagem suave e natação leve.</p>
+                            <p><strong>Nutrição Regenerativa:</strong> Mantenha ingestão alta de proteínas e gorduras boas (ômega-3) para mitigar a inflamação sistêmica gerada pelos 42.195 metros.</p>
+                        </div>
+                    </div>
+
+                    <div class="accordion-item">
+                        <div class="accordion-header">
+                            <span>3. Suplementação na Semana e no Dia da Prova</span>
+                            <i class="ph ph-caret-down"></i>
+                        </div>
+                        <div class="accordion-content">
+                            <p><strong>Carbo-loading (Carregamento de Carboidratos):</strong> Nos 3 dias anteriores à prova, aumente a proporção de carboidratos simples na dieta (8g a 10g de carboidratos por kg de peso corporal). Reduza drasticamente fibras e gorduras para evitar desconforto gastrointestinal.</p>
+                            <p><strong>Dia da Prova (Durante):</strong> Consuma de 60g a 90g de carboidratos por hora de corrida (ex: 1 gel a cada 30-40 min) juntamente com pequenos goles de água. Não teste gel novo no dia da prova!</p>
+                        </div>
+                    </div>
+
+                    <div class="accordion-item">
+                        <div class="accordion-header">
+                            <span>4. Biomecânica em Terreno Ondulado</span>
+                            <i class="ph ph-caret-down"></i>
+                        </div>
+                        <div class="accordion-content">
+                            <p><strong>Nas Subidas:</strong> Reduza ligeiramente o tamanho do passo (passada curta) e eleve a cadência. Incline o tronco levemente para a frente a partir do tornozelo, evite olhar para o chão.</p>
+                            <p><strong>Nas Descidas:</strong> NÃO trave a corrida aterrissando com o calcanhar excessivamente à frente do centro de gravidade (overstriding). Deixe a gravidade agir com passos rápidos, aterrissando com o médio pé e com os joelhos ligeiramente flexionados para absorver o impacto de forma ativa.</p>
+                        </div>
+                    </div>
+
+                    <div class="accordion-item">
+                        <div class="accordion-header">
+                            <span>5. Prevenção de Lesões & Fortalecimento</span>
+                            <i class="ph ph-caret-down"></i>
+                        </div>
+                        <div class="accordion-content">
+                            <p><strong>Fortalecimento do Complexo Sóleo-Gastrocnêmio:</strong> Elevações de panturrilha em degrau (3x15 com peso) são o exercício de maior valor para corredores, pois a panturrilha absorve até 8 vezes o peso corporal por passada.</p>
+                            <p><strong>Tibial Anterior e Glúteo Médio:</strong> Faça elevação tibial contra a parede e o exercício de concha com miniband para blindar os joelhos contra o valgo dinâmico.</p>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Footer -->
+        <footer>
+            <div class="footer-logo">Maratona<span>42k</span></div>
+            <p>Conexão biomecânica, fisiologia aplicada e constância até o dia 22 de Novembro.</p>
+        </footer>
+
+    </div>
+
+    <script>
+        // Full 17-week structured marathon training data
+        const marathonData = {
+            1: {
+                phase: 1,
+                volume: "42 km",
+                foco: "Base / Volume Leve",
+                desc: "Construção de base aeróbica primária e adaptação ortopédica para a maratona.",
+                days: [
+                    { day: "Segunda", name: "Rodagem Leve", dist: "10", pace: "6:00 - 6:15 min/km", type: "rodagem", desc: "Acelere suavemente. Foco em manter o batimento cardíaco baixo (Zona 2)." },
+                    { day: "Quarta", name: "Fartlek Leve", dist: "10", pace: "Variável", type: "tempo", desc: "Aquecimento de 2km + 6x (1 min firme / 1 min leve) + Desaquecimento." },
+                    { day: "Sexta", name: "Rodagem Regenerativa", dist: "10", pace: "6:10 - 6:25 min/km", type: "rodagem", desc: "Passos curtos. Incluir 4x strites rápidos de 80 metros no final para soltar as pernas." },
+                    { day: "Domingo", name: "Treino Longo", dist: "16", pace: "5:50 - 6:05 min/km", type: "longo", desc: "Seu primeiro treino de rodagem aeróbica longa. Teste as roupas da prova." }
+                ]
+            },
+            2: {
+                phase: 1,
+                volume: "44 km",
+                foco: "Base Aeróbica",
+                desc: "Ajuste progressivo do volume semanal para as pernas irem acostumando ao impacto repetitivo.",
+                days: [
+                    { day: "Segunda", name: "Rodagem Leve", dist: "10", pace: "6:00 - 6:15 min/km", type: "rodagem", desc: "Corrida super confortável, mantendo conversação ativa." },
+                    { day: "Quarta", name: "Fartlek Postural", dist: "11", pace: "Variável", type: "tempo", desc: "Foco no controle biomecânico do tronco em aclives." },
+                    { day: "Sexta", name: "Rodagem Suporte", dist: "10", pace: "6:10 - 6:20 min/km", type: "rodagem", desc: "Mais 4 strites no final para manter a elasticidade de passada." },
+                    { day: "Domingo", name: "Treino Longo", dist: "18", pace: "5:50 - 6:05 min/km", type: "longo", desc: "Segurança e estabilidade. Foque na respiração ritmada." }
+                ]
+            },
+            3: {
+                phase: 1,
+                volume: "46 km",
+                foco: "Carga de Volume 1",
+                desc: "Aumento suave no longo do final de semana, focando na adaptação das panturrilhas.",
+                days: [
+                    { day: "Segunda", name: "Rodagem Leve", dist: "10", pace: "6:00 - 6:15 min/km", type: "rodagem", desc: "Tranquilo. Mantenha os ombros abaixados e relaxados." },
+                    { day: "Quarta", name: "Tempo Run Inicial", dist: "12", pace: "5:35 min/km", type: "tempo", desc: "Treino em ritmo firme e constante, simulando cansaço residual da semana." },
+                    { day: "Sexta", name: "Rodagem Regenerativa", dist: "10", pace: "6:10 - 6:25 min/km", type: "rodagem", desc: "Corrida leve visando a recuperação muscular para o longo." },
+                    { day: "Domingo", name: "Treino Longo de Base", dist: "20", pace: "5:50 - 6:05 min/km", type: "longo", desc: "Atingindo a marca dos 20 km com total controle e postura ereta." }
+                ]
+            },
+            4: {
+                phase: 1,
+                volume: "50 km",
+                foco: "Acúmulo Biomecânico",
+                desc: "Aumento importante de quilometragem. Foco em absorção de impacto ativa nas descidas.",
+                days: [
+                    { day: "Segunda", name: "Rodagem Leve", dist: "10", pace: "6:00 - 6:10 min/km", type: "rodagem", desc: "Dia focado na técnica e alinhamento dos joelhos." },
+                    { day: "Quarta", name: "Tempo Run Forte", dist: "12", pace: "5:30 min/km", type: "tempo", desc: "Mantenha o ritmo estável mesmo nas inclinações do terreno." },
+                    { day: "Sexta", name: "Rodagem Suporte", dist: "10", pace: "6:05 - 6:15 min/km", type: "rodagem", desc: "Ideal para manter a circulação muscular ativa." },
+                    { day: "Domingo", name: "Treino Longo de Base II", dist: "22", pace: "5:45 - 6:00 min/km", type: "longo", desc: "Introdução suave a distâncias maiores. Hidratação frequente." }
+                ]
+            },
+            5: {
+                phase: 1,
+                volume: "52 km",
+                foco: "Pico de Volume I",
+                desc: "Aproximação do pico da primeira fase. Teste final de gel de carboidrato.",
+                days: [
+                    { day: "Segunda", name: "Rodagem Conforto", dist: "10", pace: "6:00 - 6:10 min/km", type: "rodagem", desc: "Sensação leve e ritmada." },
+                    { day: "Quarta", name: "Tempo Run Firme", dist: "13", pace: "5:30 min/km", type: "tempo", desc: "Trecho principal em ritmo de prova simulado." },
+                    { day: "Sexta", name: "Rodagem Suporte", dist: "10", pace: "6:05 - 6:15 min/km", type: "rodagem", desc: "Foco total na elasticidade muscular." },
+                    { day: "Domingo", name: "Treino Longo Avançado", dist: "24", pace: "5:45 - 6:00 min/km", type: "longo", desc: "Seu primeiro 24K. Treine a reposição de sódio." }
+                ]
+            },
+            6: {
+                phase: 1,
+                volume: "54 km",
+                foco: "Pico e Descarga Base",
+                desc: "Última semana da Fase de Base. Picos de rodagem consolidados.",
+                days: [
+                    { day: "Segunda", name: "Rodagem Leve", dist: "10", pace: "6:00 - 6:15 min/km", type: "rodagem", desc: "Oxigenação muscular leve." },
+                    { day: "Quarta", name: "Tempo Run Rítmico", dist: "14", pace: "5:30 min/km", type: "tempo", desc: "Firmeza mental para aguentar os km finais sem desabar." },
+                    { day: "Sexta", name: "Rodagem Regenerativa", dist: "10", pace: "6:10 - 6:20 min/km", type: "rodagem", desc: "Super solto. Postura alinhada e passos leves." },
+                    { day: "Domingo", name: "Treino Longo Pico I", dist: "26", pace: "5:45 - 6:00 min/km", type: "longo", desc: "Pico de rodagem da primeira fase. Hidrate-se bem!" }
+                ]
+            },
+            7: {
+                phase: 2,
+                volume: "48 km",
+                foco: "Transição e Descarga",
+                desc: "Semana de redução controlada para permitir a supercompensação muscular antes dos treinos de pico da Fase 2.",
+                days: [
+                    { day: "Segunda", name: "Rodagem Regenerativa", dist: "10", pace: "6:10 - 6:20 min/km", type: "rodagem", desc: "Soltar a perna e liberar o ácido lático acumulado." },
+                    { day: "Quarta", name: "Fartlek Específico", dist: "10", pace: "Variável", type: "tempo", desc: "4x 2 min firme / 2 min muito leve. Apenas ativação aeróbica." },
+                    { day: "Sexta", name: "Rodagem Suporte", dist: "10", pace: "6:00 - 6:10 min/km", type: "rodagem", desc: "Mantenha o corpo ativo sem cansar." },
+                    { day: "Domingo", name: "Longo de Transição", dist: "18", pace: "5:50 min/km", type: "longo", desc: "Volume menor para consolidar as adaptações físicas." }
+                ]
+            },
+            8: {
+                phase: 2,
+                volume: "54 km",
+                foco: "Início Especificidade",
+                desc: "Introdução do Ritmo de Prova Alvo dentro das sessões do meio da semana.",
+                days: [
+                    { day: "Segunda", name: "Rodagem Leve", dist: "10", pace: "6:00 min/km", type: "rodagem", desc: "Estabilidade mecânica e postura de elite." },
+                    { day: "Quarta", name: "Ritmo de Prova Alvo", dist: "14", pace: "5:30 min/km (8km target)", type: "tempo", desc: "Aquecimento + 8 km estáveis a 5:30 min/km + Desaquecimento." },
+                    { day: "Sexta", name: "Rodagem Suporte", dist: "10", pace: "6:00 - 6:10 min/km", type: "rodagem", desc: "Passos curtos e controle de impacto." },
+                    { day: "Domingo", name: "Longo com Ritmo I", dist: "28", pace: "5:40 - 5:50 min/km", type: "longo", desc: "Corrida constante em progressão leve nos kms finais." }
+                ]
+            },
+            9: {
+                phase: 2,
+                volume: "56 km",
+                foco: "Postura e Força",
+                desc: "Foco no controle de inclinação corporal e controle de cadência em terrenos ondulados.",
+                days: [
+                    { day: "Segunda", name: "Rodagem Leve", dist: "10", pace: "6:00 min/km", type: "rodagem", desc: "Conexão mente-músculo nas panturrilhas." },
+                    { day: "Quarta", name: "Subidas Ritmadam", dist: "12", pace: "Esforço Firme", type: "tempo", desc: "Treino focado em força de quadríceps e impulsão leve." },
+                    { day: "Sexta", name: "Rodagem Suporte", dist: "10", pace: "6:00 - 6:10 min/km", type: "rodagem", desc: "Soltando a panturrilha ativamente." },
+                    { day: "Domingo", name: "Longo de Força", dist: "30", pace: "5:40 - 5:50 min/km", type: "longo", desc: "Seu primeiro 30 km! Mentalize e treine a cabeça." }
+                ]
+            },
+            10: {
+                phase: 2,
+                volume: "52 km",
+                foco: "Descarga Ativa",
+                desc: "Semana regenerativa importante para prevenir overtraining após cruzar a barreira dos 30 km.",
+                days: [
+                    { day: "Segunda", name: "Rodagem Conforto", dist: "10", pace: "6:10 min/km", type: "rodagem", desc: "Sem pressa, corrida totalmente relaxada." },
+                    { day: "Quarta", name: "Tempo Run Leve", dist: "12", pace: "5:40 min/km", type: "tempo", desc: "Ritmo constante e controlado sem elevar a FC excessivamente." },
+                    { day: "Sexta", name: "Rodagem Leve", dist: "10", pace: "6:05 - 6:15 min/km", type: "rodagem", desc: "Mantenha o foco em passadas eficientes." },
+                    { day: "Domingo", name: "Treino Longo Reduzido", dist: "20", pace: "5:50 min/km", type: "longo", desc: "Volume reduzido para reabastecer as fibras musculares." }
+                ]
+            },
+            11: {
+                phase: 2,
+                volume: "60 km",
+                foco: "Pico de Volume II",
+                desc: "Construção do maior volume semanal total. Foco extremo na ingestão de água e sódio pós-longo.",
+                days: [
+                    { day: "Segunda", name: "Rodagem Conforto", dist: "12", pace: "6:00 min/km", type: "rodagem", desc: "Leve aumento de volume na rodagem inicial." },
+                    { day: "Quarta", name: "Tempo Run com Ritmo", dist: "14", pace: "5:30 min/km (8km target)", type: "tempo", desc: "Aquecimento + 8 km cravados a 5:30 min/km + Desaquecimento." },
+                    { day: "Sexta", name: "Rodagem Regenerativa", dist: "10", pace: "6:10 min/km", type: "rodagem", desc: "Passos curtos e suaves. Adicionar 4 strites." },
+                    { day: "Domingo", name: "Longo de Pico II (32K)", dist: "32", pace: "5:40 - 5:50 min/km", type: "longo", desc: "Pico 1: 32 km com os últimos 5 km no ritmo pretendido da prova." }
+                ]
+            },
+            12: {
+                phase: 2,
+                volume: "54 km",
+                foco: "Transição Muscular",
+                desc: "Adaptação ortopédica ativa pós-32 km. Foco total em sessões de mobilidade.",
+                days: [
+                    { day: "Segunda", name: "Rodagem Conforto", dist: "10", pace: "6:00 - 6:10 min/km", type: "rodagem", desc: "Solte as pernas sem qualquer pressão de pace." },
+                    { day: "Quarta", name: "Fartlek Biomecânico", dist: "12", pace: "Variável", type: "tempo", desc: "6x 800m firme por 200m caminhando." },
+                    { day: "Sexta", name: "Rodagem Regenerativa", dist: "10", pace: "6:10 - 6:20 min/km", type: "rodagem", desc: "Super confortável, mantendo ritmo leve." },
+                    { day: "Domingo", name: "Longo de Estabilidade", dist: "22", pace: "5:45 min/km", type: "longo", desc: "Sensação firme e constante de corrida." }
+                ]
+            },
+            13: {
+                phase: 2,
+                volume: "62 km",
+                foco: "Pico Máximo de Rodagem",
+                desc: "O maior teste mecânico e mental antes da maratona. Simulado completo do dia da prova.",
+                days: [
+                    { day: "Segunda", name: "Rodagem Conforto", dist: "12", pace: "6:00 min/km", type: "rodagem", desc: "Preparação mental e fisiológica da semana." },
+                    { day: "Quarta", name: "Ritmo Firme de Prova", dist: "14", pace: "5:30 min/km (8km target)", type: "tempo", desc: "Simulado de ritmo alvo de maratona." },
+                    { day: "Sexta", name: "Rodagem Suporte", dist: "10", pace: "6:05 - 6:15 min/km", type: "rodagem", desc: "Confortável para recarregar para o pico final." },
+                    { day: "Domingo", name: "Longo Máximo (34K)", dist: "36", pace: "5:40 - 5:50 min/km", type: "longo", desc: "Pico 2: Teste final de rodagem, alimentação intra-treino e mental." }
+                ]
+            },
+            14: {
+                phase: 2,
+                volume: "48 km",
+                foco: "Consolidação e Transição",
+                desc: "Redução no volume do longo para iniciar a transição para a fase de polimento.",
+                days: [
+                    { day: "Segunda", name: "Rodagem Regenerativa", dist: "10", pace: "6:10 min/km", type: "rodagem", desc: "Massagem suave nas pernas pós-longão." },
+                    { day: "Quarta", name: "Tempo Run Suave", dist: "10", pace: "5:40 min/km", type: "tempo", desc: "Acostumar a musculatura a correr suave." },
+                    { day: "Sexta", name: "Rodagem Leve", dist: "10", pace: "6:00 - 6:10 min/km", type: "rodagem", desc: "Ritmada e solta." },
+                    { day: "Domingo", name: "Longo de Recuperação", dist: "18", pace: "5:45 min/km", type: "longo", desc: "Leveza corporal e diversão." }
+                ]
+            },
+            15: {
+                phase: 3,
+                volume: "44 km",
+                foco: "Polimento Inicial",
+                desc: "Início da supercompensação fisiológica. Redução acentuada no volume total de rodagem.",
+                days: [
+                    { day: "Segunda", name: "Rodagem Leve", dist: "10", pace: "6:00 min/km", type: "rodagem", desc: "Leveza muscular e foco em alongamento leve." },
+                    { day: "Quarta", name: "Ativação Rítmica", dist: "12", pace: "5:35 min/km", type: "tempo", desc: "Corra no ritmo pretendido da prova para memorização neural." },
+                    { day: "Sexta", name: "Rodagem Suporte", dist: "10", pace: "6:05 min/km", type: "rodagem", desc: "Passos curtos e suaves." },
+                    { day: "Domingo", name: "Longo de Polimento", dist: "22", pace: "5:45 min/km", type: "longo", desc: "2 semanas para a prova. Volume caindo consideravelmente." }
+                ]
+            },
+            16: {
+                phase: 3,
+                volume: "37 km",
+                foco: "Polimento Final",
+                desc: "Confie na recuperação. Suas pernas estão acumulando energia e reabastecendo os estoques de glicogênio.",
+                days: [
+                    { day: "Segunda", name: "Rodagem de Oxigenação", dist: "10", pace: "6:00 min/km", type: "rodagem", desc: "Leveza absoluta. Pense positivo sobre a sua evolução." },
+                    { day: "Quarta", name: "Ativação Curta", dist: "10", pace: "5:35 min/km", type: "tempo", desc: "Sessão simples para manter as pernas ativas." },
+                    { day: "Sexta", name: "Rodagem Conforto", dist: "10", pace: "6:05 min/km", type: "rodagem", desc: "Oxigene o corpo." },
+                    { day: "Domingo", name: "Longo de Ajuste", dist: "12", pace: "5:40 min/km", type: "longo", desc: "1 semana para a prova. Apenas rodar e girar as pernas." }
+                ]
+            },
+            17: {
+                phase: 3,
+                volume: "52.2 km (Prova)",
+                foco: "Dia da Glória",
+                desc: "Semana da maratona! Hidrate-se bem com eletrólitos e durma pelo menos 8 horas por noite.",
+                days: [
+                    { day: "Segunda", name: "Giro Leve", dist: "5", pace: "6:00 min/km", type: "rodagem", desc: "Giro curto de apenas 5 km para manter o tônus muscular." },
+                    { day: "Quarta", name: "Ativação da Semana", dist: "5", pace: "5:30 min/km (Trecho)", type: "tempo", desc: "3 km leves + 2 km no ritmo exato de maratona." },
+                    { day: "Sexta", name: "Descanso Total", dist: "0", pace: "Zero impacto", type: "rest", desc: "Estoque glicogênio, hidrate-se com água e isotônico." },
+                    { day: "Domingo", name: "Grande Maratona! 42K", dist: "42.2", pace: "Ritmo de Prova Alvo", type: "longo", desc: "O dia de conquistar a glória! Mentalize cada km, curta a prova e comemore!" }
+                ]
+            }
+        };
+
+        // Date ranges for each of the 17 weeks leading to November 22, 2026
+        const weekDates = {
+            1: "27/Jul a 02/Ago",
+            2: "03/Ago a 09/Ago",
+            3: "10/Ago a 16/Ago",
+            4: "17/Ago a 23/Ago",
+            5: "24/Ago a 30/Ago",
+            6: "31/Ago a 06/Set",
+            7: "07/Set a 13/Set",
+            8: "14/Set a 20/Set",
+            9: "21/Set a 27/Set",
+            10: "28/Set a 04/Out",
+            11: "05/Out a 11/Out",
+            12: "12/Out a 18/Out",
+            13: "19/Out a 25/Out",
+            14: "26/Out a 01/Nov",
+            15: "02/Nov a 08/Nov",
+            16: "09/Nov a 15/Nov",
+            17: "16/Nov a 22/Nov"
+        };
+
+        let currentPhase = 1;
+        let currentWeek = 1;
+
+        // Date Calculations for countdown
+        const targetDate = new Date('2026-11-22T00:00:00-03:00'); // Race date target
+        
+        function updateCountdown() {
+            const now = new Date();
+            
+            // Format current date in PT-BR style
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            const formattedCurrentDate = now.toLocaleDateString('pt-BR', options);
+            const dateDisplay = document.getElementById('current-date-display');
+            if (dateDisplay) {
+                dateDisplay.textContent = `Hoje: ${formattedCurrentDate.charAt(0).toUpperCase() + formattedCurrentDate.slice(1)}`;
+            }
+
+            const timeDiff = targetDate.getTime() - now.getTime();
+            const daysLeft = Math.ceil(timeDiff / (1000 * 3600 * 24));
+            
+            const countdownEl = document.getElementById('countdown-val');
+            if (daysLeft > 0) {
+                countdownEl.innerHTML = `${daysLeft} <span class="countdown-unit">dias</span>`;
+            } else if (daysLeft === 0) {
+                countdownEl.innerHTML = `HOJE!`;
+            } else {
+                countdownEl.innerHTML = `CONCLUÍDO!`;
+            }
+        }
+        
+        updateCountdown();
+
+        // Local Storage State
+        function getWorkoutStateKey(week, dayIndex) {
+            return `marathon_run_w${week}_d${dayIndex}`;
+        }
+
+        function toggleWorkoutCompleted(week, dayIndex, isChecked) {
+            const key = getWorkoutStateKey(week, dayIndex);
+            if (isChecked) {
+                localStorage.setItem(key, 'true');
+            } else {
+                localStorage.removeItem(key);
+            }
+            
+            // Confetti if completing marathon day (Week 17, dayIndex 3)
+            if (week === 17 && dayIndex === 3 && isChecked) {
+                triggerConfettiEffect();
+            }
+            
+            updateCardCompletionState(week, dayIndex, isChecked);
+            updateOverallProgress();
+        }
+
+        function triggerConfettiEffect() {
+            const duration = 5 * 1000;
+            const end = Date.now() + duration;
+
+            (function frame() {
+                confetti({
+                    particleCount: 5,
+                    angle: 60,
+                    spread: 60,
+                    origin: { x: 0 },
+                    colors: ['#f97316', '#06b6d4', '#8b5cf6']
+                });
+                confetti({
+                    particleCount: 5,
+                    angle: 120,
+                    spread: 60,
+                    origin: { x: 1 },
+                    colors: ['#f97316', '#06b6d4', '#8b5cf6']
+                });
+
+                if (Date.now() < end) {
+                    requestAnimationFrame(frame);
+                }
+            }());
+        }
+
+        function updateCardCompletionState(week, dayIndex, isCompleted) {
+            const card = document.querySelector(`.workout-card[data-week="${week}"][data-day="${dayIndex}"]`);
+            if (card) {
+                if (isCompleted) {
+                    card.classList.add('completed');
+                } else {
+                    card.classList.remove('completed');
+                }
+            }
+        }
+
+        function updateOverallProgress() {
+            let totalWorkouts = 0;
+            let completedWorkouts = 0;
+            
+            for (let w = 1; w <= 17; w++) {
+                const daysCount = marathonData[w].days.length;
+                totalWorkouts += daysCount;
+                for (let d = 0; d < daysCount; d++) {
+                    if (localStorage.getItem(getWorkoutStateKey(w, d)) === 'true') {
+                        completedWorkouts++;
+                    }
+                }
+            }
+            
+            const detailsTxt = document.getElementById('prog-details-txt');
+            detailsTxt.textContent = `Você concluiu ${completedWorkouts} de ${totalWorkouts} sessões de treino.`;
+            
+            const pct = totalWorkouts > 0 ? Math.round((completedWorkouts / totalWorkouts) * 100) : 0;
+            document.getElementById('overall-progress-pct').innerHTML = `${pct}%<span>Concluído</span>`;
+            
+            const circle = document.getElementById('overall-progress-ring');
+            const radius = circle.r.baseVal.value;
+            const circumference = 2 * Math.PI * radius;
+            const offset = circumference - (pct / 100) * circumference;
+            circle.style.strokeDashoffset = offset;
+        }
+
+        // Render phase week buttons
+        function renderWeekTabs(phaseNum) {
+            const container = document.getElementById('week-tabs');
+            container.innerHTML = '';
+            
+            const weeksForPhase = Object.keys(marathonData).filter(w => marathonData[w].phase === parseInt(phaseNum));
+            
+            weeksForPhase.forEach((w, idx) => {
+                const weekNum = parseInt(w);
+                const btn = document.createElement('button');
+                btn.className = `week-tab-btn ${weekNum === currentWeek ? 'active' : ''}`;
+                btn.setAttribute('data-week', weekNum);
+                btn.innerHTML = `
+                    Semana ${weekNum}
+                    <span class="vol" style="font-size: 9px; font-weight: 700; color: var(--primary);">${weekDates[weekNum]}</span>
+                    <span class="vol">${marathonData[weekNum].volume}</span>
+                `;
+                
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.week-tab-btn').forEach(t => t.classList.remove('active'));
+                    btn.classList.add('active');
+                    currentWeek = weekNum;
+                    renderWeek(weekNum);
+                });
+                
+                container.appendChild(btn);
+            });
+            
+            // If current week not in this phase, pick the first week of the phase
+            if (!weeksForPhase.includes(currentWeek.toString())) {
+                currentWeek = parseInt(weeksForPhase[0]);
+                const firstBtn = container.querySelector('.week-tab-btn');
+                if (firstBtn) {
+                    firstBtn.classList.add('active');
+                    renderWeek(currentWeek);
+                }
+            } else {
+                renderWeek(currentWeek);
+            }
+        }
+
+        function renderWeek(weekNum) {
+            const weekInfo = marathonData[weekNum];
+            document.getElementById('week-title').textContent = `Semana ${weekNum} (${weekDates[weekNum]}): ${weekInfo.foco}`;
+            document.getElementById('week-desc').textContent = weekInfo.desc;
+            document.getElementById('week-badge-vol').textContent = `Volume: ${weekInfo.volume}`;
+            document.getElementById('week-badge-foco').textContent = `Foco: ${weekInfo.foco}`;
+            
+            const grid = document.getElementById('workouts-grid');
+            grid.innerHTML = '';
+            
+            weekInfo.days.forEach((day, index) => {
+                const isCompleted = localStorage.getItem(getWorkoutStateKey(weekNum, index)) === 'true';
+                
+                const card = document.createElement('div');
+                card.className = `glass-card workout-card ${day.type}-type ${isCompleted ? 'completed' : ''}`;
+                card.setAttribute('data-week', weekNum);
+                card.setAttribute('data-day', index);
+                
+                card.innerHTML = `
+                    <div>
+                        <div class="workout-header">
+                            <div>
+                                <h4 class="workout-day-title">${day.day}-feira</h4>
+                                <span class="workout-date-label">${day.name}</span>
+                            </div>
+                            <span class="workout-badge">${day.type}</span>
+                        </div>
+                        
+                        <div class="workout-metrics">
+                            <div class="metric-item">
+                                <span class="metric-value-huge">${day.dist}</span>
+                                <span class="metric-value-label">KM</span>
+                            </div>
+                            <div class="metric-divider"></div>
+                            <div class="metric-item">
+                                <span style="font-size: 15px; font-weight: 700;">${day.pace}</span>
+                                <span class="metric-value-label">Ritmo Alvo</span>
+                            </div>
+                        </div>
+                        
+                        <p class="workout-desc">${day.desc}</p>
+                    </div>
+                    
+                    <div class="workout-footer">
+                        <label class="check-container">
+                            <input type="checkbox" class="check-input" ${isCompleted ? 'checked' : ''} onchange="toggleWorkoutCompleted(${weekNum}, ${index}, this.checked)">
+                            <span class="checkmark"></span>
+                            Treino Concluído
+                        </label>
+                    </div>
+                `;
+                
+                grid.appendChild(card);
+            });
+        }
+
+        // Setup Phase Selector Tab listeners
+        const phaseTabs = document.querySelectorAll('.phase-btn');
+        phaseTabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                phaseTabs.forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                currentPhase = parseInt(tab.getAttribute('data-phase'));
+                renderWeekTabs(currentPhase);
+            });
+        });
+
+        // Initialize view with Phase 1, Week 1
+        renderWeekTabs(1);
+        updateOverallProgress();
+
+        // Theme Toggle Functionality
+        const themeBtn = document.getElementById('theme-toggle');
+        const themeIcon = document.getElementById('theme-icon');
+        
+        themeBtn.addEventListener('click', () => {
+            document.body.classList.toggle('light-theme');
+            if (document.body.classList.contains('light-theme')) {
+                themeIcon.className = 'ph ph-moon';
+                localStorage.setItem('marathon_theme', 'light');
+            } else {
+                themeIcon.className = 'ph ph-sun';
+                localStorage.setItem('marathon_theme', 'dark');
+            }
+        });
+
+        // Load saved theme preference
+        if (localStorage.getItem('marathon_theme') === 'light') {
+            document.body.classList.add('light-theme');
+            themeIcon.className = 'ph ph-moon';
+        }
+
+        // Accordion functionality
+        const accordionItems = document.querySelectorAll('.accordion-item');
+        accordionItems.forEach(item => {
+            const header = item.querySelector('.accordion-header');
+            header.addEventListener('click', () => {
+                const isActive = item.classList.contains('active');
+                accordionItems.forEach(i => i.classList.remove('active'));
+                if (!isActive) {
+                    item.classList.add('active');
+                }
+            });
+        });
+
+        // Estimator Calculator Logic
+        const calcPace = document.getElementById('calc-pace');
+        const calcTimeOutput = document.getElementById('calc-time-output');
+        const splitsTableBody = document.getElementById('splits-table-body');
+        
+        function calculateSplits() {
+            const paceStr = calcPace.value;
+            const [minutes, seconds] = paceStr.split(':').map(Number);
+            const paceInSeconds = (minutes * 60) + seconds;
+            
+            // Total Marathon Time
+            const totalMarathonSeconds = 42.195 * paceInSeconds;
+            const h = Math.floor(totalMarathonSeconds / 3600);
+            const m = Math.floor((totalMarathonSeconds % 3600) / 60);
+            const s = Math.round(totalMarathonSeconds % 60);
+            
+            calcTimeOutput.textContent = `${h}h ${m.toString().padStart(2, '0')}m ${s.toString().padStart(2, '0')}s`;
+            
+            // Splits Calculation
+            const distances = [
+                { name: '5 km', dist: 5 },
+                { name: '10 km', dist: 10 },
+                { name: '15 km', dist: 15 },
+                { name: '21.1 km (Meia)', dist: 21.0975 },
+                { name: '30 km', dist: 30 },
+                { name: '42.2 km (Maratona)', dist: 42.195 }
+            ];
+            
+            splitsTableBody.innerHTML = '';
+            distances.forEach(item => {
+                const accumulatedSecs = item.dist * paceInSeconds;
+                const hh = Math.floor(accumulatedSecs / 3600);
+                const mm = Math.floor((accumulatedSecs % 3600) / 60);
+                const ss = Math.round(accumulatedSecs % 60);
+                
+                const timeString = hh > 0 
+                    ? `${hh}h ${mm.toString().padStart(2, '0')}m ${ss.toString().padStart(2, '0')}s` 
+                    : `${mm}m ${ss.toString().padStart(2, '0')}s`;
+                
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td><strong>${item.name}</strong></td>
+                    <td>${timeString}</td>
+                `;
+                splitsTableBody.appendChild(row);
+            });
+        }
+
+        calcPace.addEventListener('change', calculateSplits);
+        calculateSplits(); // Run initially
+    </script>
+</body>
+</html>
